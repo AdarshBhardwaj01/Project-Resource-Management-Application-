@@ -129,11 +129,8 @@ public class ManageProjectMilestonesScreen
             return;
         }
         var selectedMilestone = project.Milestones.FirstOrDefault(
-            milestone => milestone.SortOrder == milestoneNumber || milestone.Id == milestoneNumber);
-        if (selectedMilestone is null)
-        {
-            selectedMilestone = project.Milestones.ElementAtOrDefault(milestoneNumber - 1);
-        }
+            milestone => milestone.SortOrder == milestoneNumber)
+            ?? project.Milestones.ElementAtOrDefault(milestoneNumber - 1);
         if (selectedMilestone is null)
         {
             ConsoleHelper.WriteError("Milestone not found.");

@@ -1,4 +1,5 @@
 using AutoMapper;
+using PRM.Business.Formatters;
 using PRM.Models.DTOs.Projects;
 using PRM.Models.Entities;
 using PRM.Models.Enums;
@@ -23,30 +24,12 @@ public class ProjectMappingProfile : Profile
             .ForMember(dest => dest.TimesheetEntries, opt => opt.Ignore());
         CreateMap<Project, ProjectListItemDto>()
             .ForMember(dest => dest.ManagerName, opt => opt.MapFrom(src => src.Manager.FullName))
-            .ForMember(dest => dest.Status, opt => opt.MapFrom(src => FormatProjectStatus(src.Status)))
-            .ForMember(dest => dest.StartDate, opt => opt.MapFrom(src => src.StartDate.ToString("dd-MMM-yy")))
-            .ForMember(dest => dest.EndDate, opt => opt.MapFrom(src => src.EndDate.ToString("dd-MMM-yy")))
+            .ForMember(dest => dest.Status, opt => opt.MapFrom(src => DisplayFormatters.FormatProjectStatus(src.Status)))
+            .ForMember(dest => dest.StartDate, opt => opt.MapFrom(src => DisplayFormatters.FormatShortDate(src.StartDate)))
+            .ForMember(dest => dest.EndDate, opt => opt.MapFrom(src => DisplayFormatters.FormatShortDate(src.EndDate)))
             .ForMember(dest => dest.MilestoneCount, opt => opt.MapFrom(src => src.Milestones.Count));
         CreateMap<Milestone, MilestoneItemDto>()
-            .ForMember(dest => dest.DueDate, opt => opt.MapFrom(src => src.DueDate.ToString("dd-MMM-yy")))
-            .ForMember(dest => dest.Status, opt => opt.MapFrom(src => FormatMilestoneStatus(src.Status)));
-    }
-
-    private static string FormatMilestoneStatus(MilestoneStatus status)
-    {
-        return status switch
-        {
-            MilestoneStatus.NotStarted => "NOT_STARTED",
-            MilestoneStatus.InProgress => "IN_PROGRESS",
-            MilestoneStatus.Done => "DONE",
-            _ => status.ToString().ToUpperInvariant()
-        };
-    }
-
-    private static string FormatProjectStatus(ProjectStatus status)
-    {
-        return status == ProjectStatus.OnHold
-            ? "ON_HOLD"
-            : status.ToString().ToUpperInvariant();
+            .ForMember(dest => dest.DueDate, opt => opt.MapFrom(src => DisplayFormatters.FormatShortDate(src.DueDate)))
+            .ForMember(dest => dest.Status, opt => opt.MapFrom(src => DisplayFormatters.FormatMilestoneStatus(src.Status)));
     }
 }

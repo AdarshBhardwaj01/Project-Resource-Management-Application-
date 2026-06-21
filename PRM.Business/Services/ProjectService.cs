@@ -3,6 +3,7 @@ using PRM.Business.Interfaces.Repositories;
 using PRM.Business.Interfaces.Services;
 using PRM.Common.Constants;
 using PRM.Common.Exceptions;
+using PRM.Business.Formatters;
 using PRM.Models.DTOs.Projects;
 using PRM.Models.Entities;
 using PRM.Models.Enums;
@@ -83,7 +84,7 @@ public class ProjectService : IProjectService
             Description = project.Description,
             StartDate = project.StartDate.ToString("dd-MMM-yy"),
             EndDate = project.EndDate.ToString("dd-MMM-yy"),
-            Status = FormatProjectStatus(project.Status),
+            Status = DisplayFormatters.FormatProjectStatus(project.Status),
             HealthStatus = project.HealthStatus.ToString().ToUpperInvariant(),
             ManagerId = project.ManagerId,
             ManagerName = project.Manager.FullName,
@@ -252,10 +253,4 @@ public class ProjectService : IProjectService
         }
     }
 
-    private static string FormatProjectStatus(ProjectStatus status)
-    {
-        return status == ProjectStatus.OnHold
-            ? "ON_HOLD"
-            : status.ToString().ToUpperInvariant();
-    }
 }

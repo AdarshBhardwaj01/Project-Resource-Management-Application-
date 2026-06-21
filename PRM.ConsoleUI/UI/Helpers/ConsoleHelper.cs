@@ -367,4 +367,20 @@ public static class ConsoleHelper
     {
         Console.WriteLine(new string(character, width));
     }
+
+    /// <summary>
+    /// Template Method for console screens — handles common error display without repeating try/catch.
+    /// </summary>
+    public static async Task RunSafelyAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            WriteError(ex.Message);
+            Pause();
+        }
+    }
 }

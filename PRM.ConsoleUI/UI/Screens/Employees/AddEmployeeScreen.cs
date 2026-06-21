@@ -16,7 +16,9 @@ public class AddEmployeeScreen
     public async Task ShowAsync()
     {
         ConsoleHelper.WriteHeader("Add Resource");
-        Console.WriteLine("Note: Department and Designation are taken from the user's account.");
+        Console.WriteLine("Note: Employee and Manager users already get a resource profile when created.");
+        Console.WriteLine("Use the User ID shown in All Users or All Employees (not the row number).");
+        Console.WriteLine("Department and Designation are taken from the user's account.");
         Console.WriteLine();
         var userIdInput = ConsoleHelper.ReadInput("User ID");
         if (!int.TryParse(userIdInput, out var userId) || userId <= 0)
@@ -39,7 +41,7 @@ public class AddEmployeeScreen
             ConsoleHelper.Pause();
             return;
         }
-        try
+        await ConsoleHelper.RunSafelyAsync(async () =>
         {
             var message = await _employeeApiClient.CreateEmployeeAsync(new CreateResourceRequest
             {
@@ -47,11 +49,6 @@ public class AddEmployeeScreen
             });
             ConsoleHelper.WriteSuccess(message);
             ConsoleHelper.Pause();
-        }
-        catch (Exception ex)
-        {
-            ConsoleHelper.WriteError(ex.Message);
-            ConsoleHelper.Pause();
-        }
+        });
     }
 }

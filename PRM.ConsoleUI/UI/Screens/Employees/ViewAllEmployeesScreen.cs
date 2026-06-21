@@ -64,12 +64,12 @@ public class ViewAllEmployeesScreen
             Console.WriteLine($"Filters: Status = {statusText}  |  Department = {departmentText}");
             Console.WriteLine();
         }
-        Console.WriteLine($"{"ID",-5}{"Name",-20}{"Department",-12}{"Status"}");
+        Console.WriteLine($"{"User ID",-7}{"Name",-20}{"Department",-12}{"Status"}");
         ConsoleHelper.WriteSeparator();
         foreach (var resource in response.Resources)
         {
             Console.WriteLine(
-                $"{resource.UserId,-5}{resource.FullName,-20}{resource.Department,-12}{resource.Status}");
+                $"{resource.UserId,-7}{resource.FullName,-20}{resource.Department,-12}{resource.Status}");
         }
         ConsoleHelper.WriteSeparator();
         Console.WriteLine(

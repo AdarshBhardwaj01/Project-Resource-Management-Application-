@@ -9,10 +9,9 @@ public class RestoreFrozenTimesheetScreen
     private static readonly (string Title, int Width)[] FrozenColumns =
     [
         ("#", 3),
-        ("Employee", 18),
-        ("Week Start", 12),
-        ("Status", 8),
-        ("Reminders", 0)
+        ("Employee", 20),
+        ("Weeks", 6),
+        ("Status", 8)
     ];
 
     private readonly ManagerApiClient _managerApiClient;
@@ -41,15 +40,14 @@ public class RestoreFrozenTimesheetScreen
                     {
                         (item.RowNumber.ToString(), FrozenColumns[0].Width),
                         (item.EmployeeName, FrozenColumns[1].Width),
-                        (item.WeekStartDate, FrozenColumns[2].Width),
-                        (item.Status, FrozenColumns[3].Width),
-                        (item.ReminderCount.ToString(), FrozenColumns[4].Width)
+                        (item.FrozenWeekCount.ToString(), FrozenColumns[2].Width),
+                        (item.Status, FrozenColumns[3].Width)
                     });
                     ConsoleHelper.WritePipeTable(FrozenColumns, rows);
                 }
                 Console.WriteLine();
                 ConsoleHelper.WriteActions(
-                    ("R", "Restore timesheet access"),
+                    ("R", "Restore employee timesheet access"),
                     ("B", "Back"));
                 var choice = ConsoleHelper.ReadActionChoice();
                 if (choice == "B" || string.IsNullOrWhiteSpace(choice))
@@ -68,7 +66,7 @@ public class RestoreFrozenTimesheetScreen
                     ConsoleHelper.Pause();
                     continue;
                 }
-                await RestoreSelectedTimesheetAsync(frozenTimesheets);
+                await RestoreSelectedEmployeeAsync(frozenTimesheets);
             }
             catch (Exception ex)
             {
@@ -79,10 +77,10 @@ public class RestoreFrozenTimesheetScreen
         }
     }
 
-    private async Task RestoreSelectedTimesheetAsync(IReadOnlyList<FrozenTimesheetItemDto> frozenTimesheets)
+    private async Task RestoreSelectedEmployeeAsync(IReadOnlyList<FrozenTimesheetItemDto> frozenTimesheets)
     {
         Console.WriteLine();
-        Console.Write("Enter row number to restore: ");
+        Console.Write("Enter row number to restore employee access: ");
         var rowInput = Console.ReadLine()?.Trim();
         if (!int.TryParse(rowInput, out var rowNumber) || rowNumber <= 0)
         {
@@ -93,7 +91,7 @@ public class RestoreFrozenTimesheetScreen
         var selected = frozenTimesheets.FirstOrDefault(item => item.RowNumber == rowNumber);
         if (selected is null)
         {
-            ConsoleHelper.WriteError("Frozen timesheet not found.");
+            ConsoleHelper.WriteError("Employee not found.");
             ConsoleHelper.Pause();
             return;
         }
@@ -101,8 +99,7 @@ public class RestoreFrozenTimesheetScreen
         {
             var message = await _managerApiClient.RestoreFrozenTimesheetAsync(new RestoreFrozenTimesheetRequest
             {
-                EmployeeId = selected.EmployeeId,
-                WeekStartDate = selected.WeekStartDate
+                EmployeeId = selected.EmployeeId
             });
             ConsoleHelper.WriteSuccess(message);
             ConsoleHelper.Pause();

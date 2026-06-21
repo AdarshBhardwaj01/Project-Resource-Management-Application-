@@ -61,9 +61,17 @@ public class SubmitTimesheetScreen
             if (!preview.CanSubmit)
             {
                 Console.WriteLine();
-                ConsoleHelper.WriteError(
-                    "Timesheet submission is not allowed for this week. " +
-                    "If your manager restored access, enter the Monday week start date (DD-MM-YYYY) for that week.");
+                if (preview.HasFrozenTimesheetBlock)
+                {
+                    ConsoleHelper.WriteError(
+                        "You have a frozen timesheet pending manager approval. " +
+                        "You cannot submit timesheets for any week until your manager restores access.");
+                }
+                else
+                {
+                    ConsoleHelper.WriteError(
+                        "Timesheet submission is not allowed for this week.");
+                }
                 ConsoleHelper.Pause();
                 return;
             }

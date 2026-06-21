@@ -3,6 +3,7 @@ using PRM.Business.Interfaces.Repositories;
 using PRM.Business.Interfaces.Services;
 using PRM.Common.Constants;
 using PRM.DataAccess.Context;
+using PRM.DataAccess.Helpers;
 using PRM.Models.Entities;
 using PRM.Models.Enums;
 
@@ -22,6 +23,7 @@ public class DatabaseSeeder : IDataSeeder
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
         await _context.Database.MigrateAsync(cancellationToken);
+        await IdentityReseedHelper.ReseedStaleIdentitiesAsync(_context, cancellationToken);
         await SeedRolesAsync(cancellationToken);
         await SeedSystemConfigAsync(cancellationToken);
         await SeedAdminUserAsync(cancellationToken);

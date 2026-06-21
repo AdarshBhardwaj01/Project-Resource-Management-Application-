@@ -11,13 +11,13 @@ public class UserApiClient : ApiClientBase
     {
     }
 
-    public async Task<string> CreateUserAsync(CreateUserRequest request)
+    public async Task<CreateUserResponse> CreateUserAsync(CreateUserRequest request)
     {
         ApplyAuthorizationHeader();
         var response = await HttpClient.PostAsJsonAsync("api/users", request);
         await EnsureSuccessAsync(response, "Create user failed.");
-        var result = await ReadJsonAsync<ApiMessageResponse>(response);
-        return result?.Message ?? "Account created.";
+        return await ReadJsonAsync<CreateUserResponse>(response)
+            ?? throw new InvalidOperationException("Create user failed.");
     }
 
     public async Task<UserListResponse> GetAllUsersAsync()

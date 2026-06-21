@@ -10,6 +10,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     {
         builder.ToTable("Users");
         builder.HasKey(user => user.Id);
+        builder.Property(user => user.Id)
+            .ValueGeneratedOnAdd();
         builder.Property(user => user.FullName)
             .IsRequired()
             .HasMaxLength(100);

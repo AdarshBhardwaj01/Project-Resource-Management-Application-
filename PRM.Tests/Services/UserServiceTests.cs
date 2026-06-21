@@ -41,7 +41,9 @@ public class UserServiceTests
         var result = await _sut.CreateUserAsync(request);
 
         // Assert
-        Assert.Contains("Account created", result);
+        Assert.Equal(5, result.UserId);
+        Assert.Contains("Account created", result.Message);
+        Assert.True(result.ResourceProfileCreated);
         _resourceRepoMock.Verify(
             r => r.AddAsync(It.Is<Resource>(res => res.Status == ResourceStatus.Bench), default),
             Times.Once);
@@ -56,7 +58,9 @@ public class UserServiceTests
 
         var result = await _sut.CreateUserAsync(request);
 
-        Assert.Contains("Account created", result);
+        Assert.Equal(6, result.UserId);
+        Assert.Contains("Account created", result.Message);
+        Assert.True(result.ResourceProfileCreated);
         _resourceRepoMock.Verify(
             r => r.AddAsync(It.Is<Resource>(res => res.Status == ResourceStatus.Bench), default),
             Times.Once);
@@ -68,8 +72,10 @@ public class UserServiceTests
         var request = MakeCreateRequest(role: (int)ApplicationRole.Admin);
         SetupCreateUserSuccess(request, userId: 7);
 
-        await _sut.CreateUserAsync(request);
+        var result = await _sut.CreateUserAsync(request);
 
+        Assert.Equal(7, result.UserId);
+        Assert.False(result.ResourceProfileCreated);
         _resourceRepoMock.Verify(
             r => r.AddAsync(It.IsAny<Resource>(), It.IsAny<CancellationToken>()),
             Times.Never);

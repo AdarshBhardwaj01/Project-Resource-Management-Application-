@@ -32,7 +32,7 @@ public class UserService : IUserService
         _mapper = mapper;
     }
 
-    public async Task<string> CreateUserAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
+    public async Task<CreateUserResponse> CreateUserAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
     {
         ValidateCreateUserRequest(request);
         if (await _userRepository.ExistsByUsernameAsync(request.Username, cancellationToken))
@@ -54,6 +54,7 @@ public class UserService : IUserService
         await _userRepository.AssignRoleAsync(user.Id, role.Id, cancellationToken);
         await _userRepository.SaveChangesAsync(cancellationToken);
         var appRole = (ApplicationRole)request.Role;
+        var resourceProfileCreated = false;
         if (appRole == ApplicationRole.Employee || appRole == ApplicationRole.Manager)
         {
             await _resourceRepository.AddAsync(new Resource
@@ -63,8 +64,18 @@ public class UserService : IUserService
                 UtilisationPercent = 0
             }, cancellationToken);
             await _resourceRepository.SaveChangesAsync(cancellationToken);
+            resourceProfileCreated = true;
         }
-        return "Account created. User must change password on first login.";
+
+        var message = resourceProfileCreated
+            ? $"Account created with User ID {user.Id}. Resource profile was created automatically. User must change password on first login."
+            : $"Account created with User ID {user.Id}. User must change password on first login.";
+        return new CreateUserResponse
+        {
+            UserId = user.Id,
+            ResourceProfileCreated = resourceProfileCreated,
+            Message = message
+        };
     }
 
     public async Task<UserListResponse> GetAllUsersAsync(CancellationToken cancellationToken = default)

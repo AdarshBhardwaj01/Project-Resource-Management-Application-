@@ -18,11 +18,12 @@ public class ViewAllUsersScreen
         {
             var response = await _userApiClient.GetAllUsersAsync();
             ConsoleHelper.WriteHeader("All Users");
-            Console.WriteLine($"{"ID",-5}{"Username",-18}{"Role",-12}{"Status"}");
+            Console.WriteLine($"{"User ID",-7}{"Username",-16}{"Full Name",-20}{"Role",-12}{"Status"}");
             ConsoleHelper.WriteSeparator();
             foreach (var user in response.Users)
             {
-                Console.WriteLine($"{user.Id,-5}{user.Username,-18}{user.Role,-12}{user.Status}");
+                Console.WriteLine(
+                    $"{user.Id,-7}{user.Username,-16}{user.FullName,-20}{user.Role,-12}{user.Status}");
             }
             ConsoleHelper.WriteSeparator();
             Console.WriteLine($"Total: {response.Total}   |   Active: {response.ActiveCount}   |   Inactive: {response.InactiveCount}");

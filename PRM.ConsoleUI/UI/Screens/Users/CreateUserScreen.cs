@@ -47,7 +47,7 @@ public class CreateUserScreen
         }
         try
         {
-            var message = await _userApiClient.CreateUserAsync(new CreateUserRequest
+            var result = await _userApiClient.CreateUserAsync(new CreateUserRequest
             {
                 FullName = fullName,
                 Email = email,
@@ -57,7 +57,12 @@ public class CreateUserScreen
                 TemporaryPassword = temporaryPassword,
                 Role = int.Parse(roleChoice)
             });
-            ConsoleHelper.WriteSuccess(message);
+            ConsoleHelper.WriteSuccess(result.Message);
+            if (result.ResourceProfileCreated)
+            {
+                Console.WriteLine(
+                    $"Use User ID {result.UserId} in All Employees and when allocating resources.");
+            }
             ConsoleHelper.Pause();
         }
         catch (Exception ex)

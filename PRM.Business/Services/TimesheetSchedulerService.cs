@@ -42,6 +42,7 @@ public class TimesheetSchedulerService : ITimesheetSchedulerService
         {
             return;
         }
+
         var weekEnd = WeekHelper.GetWeekWorkingEndDate(previousWeekStart);
         var resources = await _resourceRepository.GetAllActiveResourcesWithSkillsAsync(cancellationToken);
         var hasChanges = false;
@@ -51,6 +52,7 @@ public class TimesheetSchedulerService : ITimesheetSchedulerService
             {
                 continue;
             }
+
             var allocations = await _allocationRepository.GetByUserIdForPeriodAsync(
                 resource.UserId,
                 previousWeekStart,
@@ -60,6 +62,7 @@ public class TimesheetSchedulerService : ITimesheetSchedulerService
             {
                 continue;
             }
+
             var timesheet = await _timesheetRepository.GetByUserIdForWeekForUpdateAsync(
                 resource.UserId,
                 previousWeekStart,
@@ -68,84 +71,101 @@ public class TimesheetSchedulerService : ITimesheetSchedulerService
             {
                 continue;
             }
+
             timesheet ??= await CreatePendingTimesheetAsync(resource.UserId, previousWeekStart, cancellationToken);
-            if (timesheet.Status == TimesheetStatus.Submitted)
+            if (timesheet.Status == TimesheetStatus.Submitted
+                || timesheet.IsUnlockedByManager
+                || TimesheetWorkflowHelper.IsFrozen(timesheet))
             {
                 continue;
             }
-            if (timesheet.IsUnlockedByManager)
-            {
-                continue;
-            }
-            if (TimesheetWorkflowHelper.IsFrozen(timesheet))
-            {
-                continue;
-            }
-            var employeeEmail = resource.User.Email;
-            var employeeName = resource.User.FullName;
-            var managerEmail = resource.Manager?.Email ?? string.Empty;
-            var managerName = resource.Manager?.FullName ?? "Manager";
-            if (workingDaysAfterDeadline == 1 && timesheet.ReminderCount < 1)
-            {
-                timesheet.ReminderCount = 1;
-                timesheet.Status = TimesheetStatus.Pending;
-                await _emailNotificationService.SendTimesheetReminderAsync(
-                    employeeEmail,
-                    employeeName,
-                    managerEmail,
-                    managerName,
+
+            if (await ProcessReminderOrFreezeAsync(
+                    timesheet,
+                    resource,
                     previousWeekStart,
-                    reminderNumber: 1,
-                    cancellationToken);
-                hasChanges = true;
-                _logger.LogInformation(
-                    "Sent timesheet reminder 1 for user {UserId}, week {WeekStart:dd-MMM-yyyy}.",
-                    resource.UserId,
-                    previousWeekStart);
-            }
-            else if (workingDaysAfterDeadline == 2 && timesheet.ReminderCount < 2)
+                    workingDaysAfterDeadline,
+                    cancellationToken))
             {
-                timesheet.ReminderCount = 2;
-                timesheet.Status = TimesheetStatus.Pending;
-                await _emailNotificationService.SendTimesheetReminderAsync(
-                    employeeEmail,
-                    employeeName,
-                    managerEmail,
-                    managerName,
-                    previousWeekStart,
-                    reminderNumber: 2,
-                    cancellationToken);
                 hasChanges = true;
-                _logger.LogInformation(
-                    "Sent timesheet reminder 2 for user {UserId}, week {WeekStart:dd-MMM-yyyy}.",
-                    resource.UserId,
-                    previousWeekStart);
             }
-            else if (workingDaysAfterDeadline >= 3
-                     && !timesheet.IsFrozen
-                     && !timesheet.IsUnlockedByManager)
+        }
+
+        if (hasChanges)
+        {
+            await _timesheetRepository.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private async Task<bool> ProcessReminderOrFreezeAsync(
+        Timesheet timesheet,
+        Resource resource,
+        DateTime weekStart,
+        int workingDaysAfterDeadline,
+        CancellationToken cancellationToken)
+    {
+        var employeeEmail = resource.User.Email;
+        var employeeName = resource.User.FullName;
+        var managerEmail = resource.Manager?.Email ?? string.Empty;
+        var managerName = resource.Manager?.FullName ?? "Manager";
+
+        if (workingDaysAfterDeadline is >= 1 and <= 2
+            && timesheet.ReminderCount < workingDaysAfterDeadline)
+        {
+            var reminderNumber = workingDaysAfterDeadline;
+            timesheet.ReminderCount = reminderNumber;
+            timesheet.Status = TimesheetStatus.Pending;
+            await _emailNotificationService.SendTimesheetReminderAsync(
+                employeeEmail,
+                employeeName,
+                managerEmail,
+                managerName,
+                weekStart,
+                reminderNumber,
+                cancellationToken);
+            _logger.LogInformation(
+                "Sent timesheet reminder {ReminderNumber} for user {UserId}, week {WeekStart:dd-MMM-yyyy}.",
+                reminderNumber,
+                resource.UserId,
+                weekStart);
+            return true;
+        }
+
+        if (workingDaysAfterDeadline >= 3
+            && !TimesheetWorkflowHelper.IsFrozen(timesheet)
+            && !timesheet.IsUnlockedByManager)
+        {
+            timesheet.IsFrozen = true;
+            timesheet.IsUnlockedByManager = false;
+            timesheet.Status = TimesheetStatus.Frozen;
+            timesheet.ReminderCount = 3;
+            resource.IsTimesheetAccessRestored = false;
+            if (workingDaysAfterDeadline == 3)
             {
-                timesheet.IsFrozen = true;
-                timesheet.IsUnlockedByManager = false;
-                timesheet.Status = TimesheetStatus.Frozen;
                 await _emailNotificationService.SendTimesheetFrozenAsync(
                     employeeEmail,
                     employeeName,
                     managerEmail,
                     managerName,
-                    previousWeekStart,
+                    weekStart,
                     cancellationToken);
-                hasChanges = true;
                 _logger.LogInformation(
-                    "Frozen timesheet for user {UserId}, week {WeekStart:dd-MMM-yyyy}.",
+                    "Sent timesheet frozen notification for user {UserId}, week {WeekStart:dd-MMM-yyyy}.",
                     resource.UserId,
-                    previousWeekStart);
+                    weekStart);
             }
+            else
+            {
+                _logger.LogInformation(
+                    "Frozen timesheet for user {UserId}, week {WeekStart:dd-MMM-yyyy} without email (deadline day {WorkingDay}).",
+                    resource.UserId,
+                    weekStart,
+                    workingDaysAfterDeadline);
+            }
+            return true;
         }
-        if (hasChanges)
-        {
-            await _timesheetRepository.SaveChangesAsync(cancellationToken);
-        }
+
+        return false;
     }
 
     private async Task<Timesheet> CreatePendingTimesheetAsync(

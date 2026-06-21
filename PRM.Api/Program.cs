@@ -1,7 +1,11 @@
 using PRM.Api.Extensions;
 using PRM.Api.BackgroundServices;
+using PRM.Api.Filters;
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<BusinessValidationExceptionFilter>();
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddPrmSwagger();
 builder.Services.AddPrmInfrastructure(builder.Configuration);

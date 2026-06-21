@@ -1,17 +1,17 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PRM.Api.Attributes;
+using PRM.Api.Helpers;
 using PRM.Business.Interfaces.Services;
-using PRM.Common.Exceptions;
-using PRM.Common.Helpers;
 using PRM.Models.DTOs.Auth;
 using PRM.Models.DTOs.Manager;
 
 namespace PRM.Api.Controllers;
+
 [ApiController]
 [Route("api/manager")]
 [Authorize(Roles = "Manager")]
-public class ManagerController : ControllerBase
+public class ManagerController : PrmControllerBase
 {
     private readonly IManagerService _managerService;
 
@@ -24,49 +24,29 @@ public class ManagerController : ControllerBase
     public async Task<ActionResult<ResourceDashboardResponse>> GetResourceDashboard(
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _managerService.GetResourceDashboardAsync(GetCurrentUserId(), cancellationToken);
-            return Ok(response);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var response = await _managerService.GetResourceDashboardAsync(CurrentUserId, cancellationToken);
+        return Ok(response);
     }
 
     [HttpGet("projects")]
     public async Task<ActionResult<IReadOnlyList<ManagerProjectItemDto>>> GetMyProjects(
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var projects = await _managerService.GetMyProjectsAsync(GetCurrentUserId(), cancellationToken);
-            return Ok(projects);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var projects = await _managerService.GetMyProjectsAsync(CurrentUserId, cancellationToken);
+        return Ok(projects);
     }
 
     [HttpGet("projects/{projectId:int}")]
+    [BusinessValidationResponse(BusinessValidationResponseType.NotFound)]
     public async Task<ActionResult<ManagerProjectDetailDto>> GetMyProjectDetail(
         int projectId,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var project = await _managerService.GetMyProjectDetailAsync(
-                GetCurrentUserId(),
-                projectId,
-                cancellationToken);
-            return Ok(project);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return NotFound(new ApiErrorResponse { Message = ex.Message });
-        }
+        var project = await _managerService.GetMyProjectDetailAsync(
+            CurrentUserId,
+            projectId,
+            cancellationToken);
+        return Ok(project);
     }
 
     [HttpPost("allocations")]
@@ -74,34 +54,21 @@ public class ManagerController : ControllerBase
         [FromBody] CreateAllocationRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _managerService.AllocateResourceAsync(
-                GetCurrentUserId(),
-                request,
-                cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _managerService.AllocateResourceAsync(
+            CurrentUserId,
+            request,
+            cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpGet("employees/{id:int}")]
+    [BusinessValidationResponse(BusinessValidationResponseType.NotFound)]
     public async Task<ActionResult<EmployeeDrillDownDto>> GetEmployeeDrillDown(
         int id,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var employee = await _managerService.GetEmployeeDrillDownAsync(GetCurrentUserId(), id, cancellationToken);
-            return Ok(employee);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return NotFound(new ApiErrorResponse { Message = ex.Message });
-        }
+        var employee = await _managerService.GetEmployeeDrillDownAsync(CurrentUserId, id, cancellationToken);
+        return Ok(employee);
     }
 
     [HttpGet("employees/{id:int}/utilisation-preview")]
@@ -109,18 +76,11 @@ public class ManagerController : ControllerBase
         int id,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var preview = await _managerService.GetEmployeeUtilisationPreviewAsync(
-                GetCurrentUserId(),
-                id,
-                cancellationToken);
-            return Ok(preview);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var preview = await _managerService.GetEmployeeUtilisationPreviewAsync(
+            CurrentUserId,
+            id,
+            cancellationToken);
+        return Ok(preview);
     }
 
     [HttpPost("allocations/validate")]
@@ -128,18 +88,11 @@ public class ManagerController : ControllerBase
         [FromBody] CreateAllocationRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var validation = await _managerService.ValidateAllocationAsync(
-                GetCurrentUserId(),
-                request,
-                cancellationToken);
-            return Ok(validation);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var validation = await _managerService.ValidateAllocationAsync(
+            CurrentUserId,
+            request,
+            cancellationToken);
+        return Ok(validation);
     }
 
     [HttpGet("projects/{projectId:int}/allocations")]
@@ -147,18 +100,11 @@ public class ManagerController : ControllerBase
         int projectId,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var allocations = await _managerService.GetProjectActiveAllocationsAsync(
-                GetCurrentUserId(),
-                projectId,
-                cancellationToken);
-            return Ok(allocations);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var allocations = await _managerService.GetProjectActiveAllocationsAsync(
+            CurrentUserId,
+            projectId,
+            cancellationToken);
+        return Ok(allocations);
     }
 
     [HttpPut("allocations/{id:int}/end")]
@@ -166,18 +112,11 @@ public class ManagerController : ControllerBase
         int id,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _managerService.EndAllocationAsync(
-                GetCurrentUserId(),
-                id,
-                cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _managerService.EndAllocationAsync(
+            CurrentUserId,
+            id,
+            cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpGet("timesheets")]
@@ -185,66 +124,38 @@ public class ManagerController : ControllerBase
         [FromQuery] string? weekStart,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            DateTime? weekStartDate = null;
-            if (!string.IsNullOrWhiteSpace(weekStart))
-            {
-                weekStartDate = DateValidator.ParseRequired(weekStart, "Week start date");
-            }
-            var response = await _managerService.GetTeamTimesheetsAsync(
-                GetCurrentUserId(),
-                weekStartDate,
-                cancellationToken);
-            return Ok(response);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var weekStartDate = WeekQueryParser.ParseOptional(weekStart);
+        var response = await _managerService.GetTeamTimesheetsAsync(
+            CurrentUserId,
+            weekStartDate,
+            cancellationToken);
+        return Ok(response);
     }
 
     [HttpGet("timesheets/employees/{employeeId:int}")]
+    [BusinessValidationResponse(BusinessValidationResponseType.NotFound)]
     public async Task<ActionResult<ManagerEmployeeTimesheetDetailDto>> GetEmployeeTimesheetDetail(
         int employeeId,
         [FromQuery] string? weekStart,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            DateTime? weekStartDate = null;
-            if (!string.IsNullOrWhiteSpace(weekStart))
-            {
-                weekStartDate = DateValidator.ParseRequired(weekStart, "Week start date");
-            }
-            var response = await _managerService.GetEmployeeTimesheetDetailAsync(
-                GetCurrentUserId(),
-                employeeId,
-                weekStartDate,
-                cancellationToken);
-            return Ok(response);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return NotFound(new ApiErrorResponse { Message = ex.Message });
-        }
+        var weekStartDate = WeekQueryParser.ParseOptional(weekStart);
+        var response = await _managerService.GetEmployeeTimesheetDetailAsync(
+            CurrentUserId,
+            employeeId,
+            weekStartDate,
+            cancellationToken);
+        return Ok(response);
     }
 
     [HttpGet("timesheets/frozen")]
     public async Task<ActionResult<IReadOnlyList<FrozenTimesheetItemDto>>> GetFrozenTimesheets(
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _managerService.GetFrozenTimesheetsAsync(
-                GetCurrentUserId(),
-                cancellationToken);
-            return Ok(response);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var response = await _managerService.GetFrozenTimesheetsAsync(
+            CurrentUserId,
+            cancellationToken);
+        return Ok(response);
     }
 
     [HttpPost("timesheets/frozen/restore")]
@@ -252,18 +163,11 @@ public class ManagerController : ControllerBase
         [FromBody] RestoreFrozenTimesheetRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _managerService.RestoreFrozenTimesheetAsync(
-                GetCurrentUserId(),
-                request,
-                cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _managerService.RestoreFrozenTimesheetAsync(
+            CurrentUserId,
+            request,
+            cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpPost("ai/skill-match")]
@@ -271,18 +175,11 @@ public class ManagerController : ControllerBase
         [FromBody] SkillMatchRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _managerService.GetSkillMatchAsync(
-                GetCurrentUserId(),
-                request,
-                cancellationToken);
-            return Ok(response);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var response = await _managerService.GetSkillMatchAsync(
+            CurrentUserId,
+            request,
+            cancellationToken);
+        return Ok(response);
     }
 
     [HttpPost("ai/team-build")]
@@ -290,46 +187,23 @@ public class ManagerController : ControllerBase
         [FromBody] TeamBuildRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _managerService.BuildTeamAsync(
-                GetCurrentUserId(),
-                request,
-                cancellationToken);
-            return Ok(response);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var response = await _managerService.BuildTeamAsync(
+            CurrentUserId,
+            request,
+            cancellationToken);
+        return Ok(response);
     }
 
     [HttpGet("ai/projects/{projectId:int}/risk-summary")]
+    [BusinessValidationResponse(BusinessValidationResponseType.NotFound)]
     public async Task<ActionResult<ProjectRiskSummaryResponse>> GetProjectRiskSummary(
         int projectId,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _managerService.GetProjectRiskSummaryAsync(
-                GetCurrentUserId(),
-                projectId,
-                cancellationToken);
-            return Ok(response);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return NotFound(new ApiErrorResponse { Message = ex.Message });
-        }
-    }
-
-    private int GetCurrentUserId()
-    {
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
-        {
-            throw new BusinessValidationException("Invalid user session.");
-        }
-        return userId;
+        var response = await _managerService.GetProjectRiskSummaryAsync(
+            CurrentUserId,
+            projectId,
+            cancellationToken);
+        return Ok(response);
     }
 }

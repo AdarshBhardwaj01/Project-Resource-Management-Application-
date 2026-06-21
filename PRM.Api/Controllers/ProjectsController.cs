@@ -1,15 +1,16 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PRM.Api.Attributes;
 using PRM.Business.Interfaces.Services;
-using PRM.Common.Exceptions;
 using PRM.Models.DTOs.Auth;
 using PRM.Models.DTOs.Projects;
 
 namespace PRM.Api.Controllers;
+
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin")]
-public class ProjectsController : ControllerBase
+public class ProjectsController : PrmControllerBase
 {
     private readonly IProjectService _projectService;
 
@@ -23,15 +24,8 @@ public class ProjectsController : ControllerBase
         [FromBody] CreateProjectRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _projectService.CreateProjectAsync(request, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _projectService.CreateProjectAsync(request, cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpGet]
@@ -39,29 +33,16 @@ public class ProjectsController : ControllerBase
         [FromQuery] string? status,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _projectService.GetAllProjectsAsync(status, cancellationToken);
-            return Ok(response);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var response = await _projectService.GetAllProjectsAsync(status, cancellationToken);
+        return Ok(response);
     }
 
     [HttpGet("{id:int}")]
+    [BusinessValidationResponse(BusinessValidationResponseType.NotFound)]
     public async Task<ActionResult<ProjectDetailDto>> GetProject(int id, CancellationToken cancellationToken)
     {
-        try
-        {
-            var project = await _projectService.GetProjectAsync(id, cancellationToken);
-            return Ok(project);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return NotFound(new ApiErrorResponse { Message = ex.Message });
-        }
+        var project = await _projectService.GetProjectAsync(id, cancellationToken);
+        return Ok(project);
     }
 
     [HttpPut("{id:int}")]
@@ -70,15 +51,8 @@ public class ProjectsController : ControllerBase
         [FromBody] UpdateProjectRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _projectService.UpdateProjectAsync(id, request, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _projectService.UpdateProjectAsync(id, request, cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpPost("{id:int}/milestones")]
@@ -87,15 +61,8 @@ public class ProjectsController : ControllerBase
         [FromBody] CreateMilestoneRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _projectService.AddMilestoneAsync(id, request, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _projectService.AddMilestoneAsync(id, request, cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpPut("{id:int}/milestones/{milestoneId:int}")]
@@ -105,14 +72,7 @@ public class ProjectsController : ControllerBase
         [FromBody] UpdateMilestoneRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _projectService.UpdateMilestoneAsync(id, milestoneId, request, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _projectService.UpdateMilestoneAsync(id, milestoneId, request, cancellationToken);
+        return OkMessage(message);
     }
 }

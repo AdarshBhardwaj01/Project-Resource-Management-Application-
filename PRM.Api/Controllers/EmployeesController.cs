@@ -1,15 +1,16 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PRM.Api.Attributes;
 using PRM.Business.Interfaces.Services;
-using PRM.Common.Exceptions;
 using PRM.Models.DTOs.Auth;
 using PRM.Models.DTOs.Resources;
 
 namespace PRM.Api.Controllers;
+
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin")]
-public class EmployeesController : ControllerBase
+public class EmployeesController : PrmControllerBase
 {
     private readonly IResourceService _resourceService;
 
@@ -23,15 +24,8 @@ public class EmployeesController : ControllerBase
         [FromBody] CreateResourceRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _resourceService.CreateResourceAsync(request, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _resourceService.CreateResourceAsync(request, cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpGet]
@@ -40,29 +34,16 @@ public class EmployeesController : ControllerBase
         [FromQuery] string? department,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _resourceService.GetAllResourcesAsync(status, department, cancellationToken);
-            return Ok(response);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var response = await _resourceService.GetAllResourcesAsync(status, department, cancellationToken);
+        return Ok(response);
     }
 
     [HttpGet("{id:int}")]
+    [BusinessValidationResponse(BusinessValidationResponseType.NotFound)]
     public async Task<ActionResult<ResourceDetailDto>> GetEmployee(int id, CancellationToken cancellationToken)
     {
-        try
-        {
-            var resource = await _resourceService.GetResourceAsync(id, cancellationToken);
-            return Ok(resource);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return NotFound(new ApiErrorResponse { Message = ex.Message });
-        }
+        var resource = await _resourceService.GetResourceAsync(id, cancellationToken);
+        return Ok(resource);
     }
 
     [HttpPut("{id:int}")]
@@ -71,45 +52,25 @@ public class EmployeesController : ControllerBase
         [FromBody] UpdateResourceRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _resourceService.UpdateResourceAsync(id, request, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _resourceService.UpdateResourceAsync(id, request, cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpPut("{id:int}/deactivate")]
     public async Task<ActionResult<ApiMessageResponse>> DeactivateEmployee(int id, CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _resourceService.DeactivateResourceAsync(id, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _resourceService.DeactivateResourceAsync(id, cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpGet("{id:int}/skills")]
+    [BusinessValidationResponse(BusinessValidationResponseType.NotFound)]
     public async Task<ActionResult<IReadOnlyList<ResourceSkillDto>>> GetEmployeeSkills(
         int id,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var skills = await _resourceService.GetResourceSkillsAsync(id, cancellationToken);
-            return Ok(skills);
-        }
-        catch (BusinessValidationException ex)
-        {
-            return NotFound(new ApiErrorResponse { Message = ex.Message });
-        }
+        var skills = await _resourceService.GetResourceSkillsAsync(id, cancellationToken);
+        return Ok(skills);
     }
 
     [HttpPost("{id:int}/skills")]
@@ -118,15 +79,8 @@ public class EmployeesController : ControllerBase
         [FromBody] AddResourceSkillRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _resourceService.AddResourceSkillAsync(id, request, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _resourceService.AddResourceSkillAsync(id, request, cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpPut("{id:int}/skills/{skillId:int}")]
@@ -136,15 +90,8 @@ public class EmployeesController : ControllerBase
         [FromBody] UpdateResourceSkillRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _resourceService.UpdateResourceSkillAsync(id, skillId, request, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _resourceService.UpdateResourceSkillAsync(id, skillId, request, cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpDelete("{id:int}/skills/{skillId:int}")]
@@ -153,15 +100,8 @@ public class EmployeesController : ControllerBase
         int skillId,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _resourceService.RemoveResourceSkillAsync(id, skillId, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _resourceService.RemoveResourceSkillAsync(id, skillId, cancellationToken);
+        return OkMessage(message);
     }
 
     [HttpPut("assign-manager")]
@@ -169,14 +109,7 @@ public class EmployeesController : ControllerBase
         [FromBody] AssignManagerRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var message = await _resourceService.AssignManagerAsync(request, cancellationToken);
-            return Ok(new ApiMessageResponse { Message = message });
-        }
-        catch (BusinessValidationException ex)
-        {
-            return BadRequest(new ApiErrorResponse { Message = ex.Message });
-        }
+        var message = await _resourceService.AssignManagerAsync(request, cancellationToken);
+        return OkMessage(message);
     }
 }

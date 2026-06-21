@@ -160,7 +160,7 @@ public class AllocateResourceScreen
             }
             Console.WriteLine($"Selected Project   : {selectedProject.Name} ({selectedProject.Id})");
             Console.WriteLine();
-            var employeeIdInput = ConsoleHelper.ReadInput("Enter Resource ID");
+            var employeeIdInput = ConsoleHelper.ReadInput("Enter User ID (from All Users / All Employees)");
             if (!int.TryParse(employeeIdInput, out var employeeId) || employeeId <= 0)
             {
                 ConsoleHelper.WriteError("Invalid Resource ID.");

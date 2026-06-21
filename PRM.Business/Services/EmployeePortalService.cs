@@ -73,13 +73,22 @@ public class EmployeePortalService : IEmployeePortalService
             resource.UserId,
             weekStart,
             cancellationToken);
+        var hasBlockingFrozenTimesheet = await _timesheetRepository.HasBlockingFrozenTimesheetAsync(
+            resource.UserId,
+            cancellationToken);
         return new TimesheetSubmitPreviewResponse
         {
             EmployeeName = resource.User.FullName,
             WeekStartDate = weekStart.ToString("dd-MM-yyyy"),
             MaxWeeklyHours = config.MaxWeeklyHours,
             AlreadySubmitted = existingTimesheet?.Status == TimesheetStatus.Submitted,
-            CanSubmit = TimesheetWorkflowHelper.CanEmployeeSubmit(existingTimesheet, weekStart, today),
+            HasFrozenTimesheetBlock = hasBlockingFrozenTimesheet,
+            CanSubmit = TimesheetWorkflowHelper.CanEmployeeSubmit(
+                existingTimesheet,
+                weekStart,
+                today,
+                hasBlockingFrozenTimesheet,
+                resource.IsTimesheetAccessRestored),
             Projects = allocations
                 .Select(allocation => new TimesheetSubmitProjectItemDto
                 {
@@ -111,17 +120,26 @@ public class EmployeePortalService : IEmployeePortalService
         {
             throw new BusinessValidationException("Timesheet for this week has already been submitted.");
         }
-        if (!TimesheetWorkflowHelper.CanEmployeeSubmit(existingTimesheet, weekStart, today))
+        var hasBlockingFrozenTimesheet = await _timesheetRepository.HasBlockingFrozenTimesheetAsync(
+            resource.UserId,
+            cancellationToken);
+        if (!TimesheetWorkflowHelper.CanEmployeeSubmit(
+                existingTimesheet,
+                weekStart,
+                today,
+                hasBlockingFrozenTimesheet,
+                resource.IsTimesheetAccessRestored))
         {
+            if (hasBlockingFrozenTimesheet)
+            {
+                throw new BusinessValidationException(
+                    "You have a frozen timesheet pending manager approval. " +
+                    "You cannot submit timesheets for any week until your manager restores access.");
+            }
             if (TimesheetWorkflowHelper.IsFrozen(existingTimesheet))
             {
                 throw new BusinessValidationException(
                     "Timesheet for this week is frozen. Contact your manager to restore access.");
-            }
-            if (existingTimesheet is not { IsUnlockedByManager: true })
-            {
-                throw new BusinessValidationException(
-                    "Timesheet submission is not allowed for this week. Enter the correct week start date (Monday) for the restored timesheet.");
             }
             throw new BusinessValidationException("Timesheet submission is not allowed for this week.");
         }

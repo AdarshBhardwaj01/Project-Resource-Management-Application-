@@ -10,6 +10,8 @@ public class Resource
 
     public int? ManagerUserId { get; set; }
 
+    public bool IsTimesheetAccessRestored { get; set; }
+
     public int UtilisationPercent { get; set; }
 
     public User User { get; set; } = null!;

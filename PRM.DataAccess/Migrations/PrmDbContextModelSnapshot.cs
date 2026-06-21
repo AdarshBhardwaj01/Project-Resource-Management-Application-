@@ -143,6 +143,11 @@ namespace PRM.DataAccess.Migrations
                     b.Property<int?>("ManagerUserId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsTimesheetAccessRestored")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)

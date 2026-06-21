@@ -26,4 +26,10 @@ public interface ITimesheetRepository : IRepository<Timesheet>
     Task<IReadOnlyList<Timesheet>> GetFrozenTimesheetsForManagerAsync(
         int managerUserId,
         CancellationToken cancellationToken = default);
+    Task<bool> HasBlockingFrozenTimesheetAsync(
+        int userId,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Timesheet>> GetBlockingFrozenTimesheetsForUserForUpdateAsync(
+        int userId,
+        CancellationToken cancellationToken = default);
 }

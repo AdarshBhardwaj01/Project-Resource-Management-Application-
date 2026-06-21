@@ -12,5 +12,7 @@ public class TimesheetSubmitPreviewResponse
 
     public bool CanSubmit { get; set; }
 
+    public bool HasFrozenTimesheetBlock { get; set; }
+
     public IReadOnlyList<TimesheetSubmitProjectItemDto> Projects { get; set; } = [];
 }

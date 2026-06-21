@@ -12,6 +12,7 @@ public interface IResourceRepository : IRepository<Resource>
     Task<bool> DeactivateByUserIdAsync(int userId, CancellationToken cancellationToken = default);
     Task<Resource?> GetByUserIdWithDetailsAsync(int userId, CancellationToken cancellationToken = default);
     Task<Resource?> GetByUserIdForSchedulerUpdateAsync(int userId, CancellationToken cancellationToken = default);
+    Task<Resource?> GetByUserIdForUpdateAsync(int userId, CancellationToken cancellationToken = default);
     Task<Resource?> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
     Task<Resource?> GetActiveResourceByUserIdAsync(int userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Resource>> GetAllAsync(

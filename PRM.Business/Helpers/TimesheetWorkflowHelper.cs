@@ -29,11 +29,24 @@ public static class TimesheetWorkflowHelper
             || timesheet?.Status == TimesheetStatus.Frozen && timesheet is not { IsUnlockedByManager: true };
     }
 
-    public static bool CanEmployeeSubmit(Timesheet? timesheet, DateTime weekStartDate, DateTime today)
+    public static bool CanEmployeeSubmit(
+        Timesheet? timesheet,
+        DateTime weekStartDate,
+        DateTime today,
+        bool hasBlockingFrozenTimesheet = false,
+        bool timesheetAccessRestored = false)
     {
         if (timesheet?.Status == TimesheetStatus.Submitted)
         {
             return false;
+        }
+        if (hasBlockingFrozenTimesheet)
+        {
+            return false;
+        }
+        if (timesheetAccessRestored)
+        {
+            return true;
         }
         if (IsFrozen(timesheet))
         {

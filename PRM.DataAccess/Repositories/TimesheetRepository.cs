@@ -110,4 +110,33 @@ public class TimesheetRepository : GenericRepository<Timesheet>, ITimesheetRepos
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<bool> HasBlockingFrozenTimesheetAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await DbSet.AnyAsync(
+            timesheet =>
+                timesheet.UserId == userId
+                && !timesheet.IsUnlockedByManager
+                && timesheet.Status != TimesheetStatus.Submitted
+                && (timesheet.IsFrozen || timesheet.Status == TimesheetStatus.Frozen),
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Timesheet>> GetBlockingFrozenTimesheetsForUserForUpdateAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await DbSet
+            .Include(timesheet => timesheet.Resource)
+                .ThenInclude(resource => resource.User)
+            .Where(timesheet =>
+                timesheet.UserId == userId
+                && !timesheet.IsUnlockedByManager
+                && timesheet.Status != TimesheetStatus.Submitted
+                && (timesheet.IsFrozen || timesheet.Status == TimesheetStatus.Frozen))
+            .OrderBy(timesheet => timesheet.WeekStartDate)
+            .ToListAsync(cancellationToken);
+    }
 }

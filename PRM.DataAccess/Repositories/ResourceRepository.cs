@@ -108,6 +108,15 @@ public class ResourceRepository : GenericRepository<Resource>, IResourceReposito
                 cancellationToken);
     }
 
+    public async Task<Resource?> GetByUserIdForUpdateAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await DbSet
+            .Include(resource => resource.User)
+            .FirstOrDefaultAsync(resource => resource.UserId == userId, cancellationToken);
+    }
+
     public async Task<Resource?> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         return await DbSet.FirstOrDefaultAsync(resource => resource.UserId == userId, cancellationToken);

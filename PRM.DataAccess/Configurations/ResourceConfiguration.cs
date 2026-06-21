@@ -17,6 +17,9 @@ public class ResourceConfiguration : IEntityTypeConfiguration<Resource>
         builder.Property(resource => resource.UtilisationPercent)
             .IsRequired()
             .HasDefaultValue(0);
+        builder.Property(resource => resource.IsTimesheetAccessRestored)
+            .IsRequired()
+            .HasDefaultValue(false);
         builder.HasIndex(resource => resource.ManagerUserId);
         builder.HasOne(resource => resource.User)
             .WithOne(user => user.Resource)

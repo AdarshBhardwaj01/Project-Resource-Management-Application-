@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using PRM.Business.Interfaces.Services;
 using PRM.Business.Mappings;
 using PRM.Business.Services;
-using PRM.Business.Services.Ai;
 using PRM.Common.Constants;
 
 namespace PRM.Business.Extensions;
@@ -17,22 +16,7 @@ public static class BusinessServiceExtensions
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
         services.AddAutoMapper(typeof(AuthMappingProfile).Assembly);
-        services.AddHttpClient("GeminiLlm", client =>
-        {
-            client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
-            client.Timeout = TimeSpan.FromSeconds(60);
-        });
-        services.AddHttpClient("GroqLlm", client =>
-        {
-            client.BaseAddress = new Uri("https://api.groq.com/");
-            client.Timeout = TimeSpan.FromSeconds(60);
-        });
-        services.AddHttpClient("GemmaLlm", client =>
-        {
-            client.BaseAddress = new Uri("http://164.52.211.238/");
-            client.Timeout = TimeSpan.FromSeconds(120);
-        });
-        services.AddScoped<IAiService, PrmAiService>();
+        services.AddPrmAiServices();
         services.AddScoped<IPasswordHasher, BcryptPasswordHasher>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IAuthService, AuthService>();
@@ -44,8 +28,9 @@ public static class BusinessServiceExtensions
         services.AddScoped<IEmployeeStatusSchedulerService, EmployeeStatusSchedulerService>();
         services.AddScoped<IPrmSchedulerService, PrmSchedulerService>();
         services.AddScoped<ITimesheetSchedulerService, TimesheetSchedulerService>();
+        services.AddScoped<ISmtpEmailSender, SmtpEmailSender>();
         services.AddScoped<IEmailNotificationService, SmtpEmailNotificationService>();
-        services.AddScoped<IManagerService, ManagerService>();
+        services.AddPrmManagerServices();
         services.AddScoped<IEmployeePortalService, EmployeePortalService>();
         return services;
     }

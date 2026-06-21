@@ -50,6 +50,7 @@ public class PrmSchedulerService : IPrmSchedulerService
         {
             return;
         }
+
         var managerUserIds = await GetManagerUserIdSetAsync(cancellationToken);
         var today = DateTime.UtcNow.Date;
         ResourceSchedulerHelper.ApplySchedulerState(
@@ -65,35 +66,18 @@ public class PrmSchedulerService : IPrmSchedulerService
 
     public async Task RecomputeProjectHealthAsync(CancellationToken cancellationToken = default)
     {
-        var config = await _systemConfigRepository.GetSingletonAsync(cancellationToken);
-        var maxWeeklyHours = config?.MaxWeeklyHours ?? SystemDefaults.MaxWeeklyHours;
+        var maxWeeklyHours = await GetMaxWeeklyHoursAsync(cancellationToken);
         var today = DateTime.UtcNow.Date;
         var projects = await _projectRepository.GetAllForHealthSchedulerAsync(cancellationToken);
         var hasChanges = false;
         foreach (var project in projects)
         {
-            var previousHealth = project.HealthStatus;
-            if (ApplyProjectHealth(project, today, maxWeeklyHours))
+            if (await ApplyHealthChangeAndNotifyAsync(project, today, maxWeeklyHours, cancellationToken))
             {
-                hasChanges = true;
-                if (project.HealthStatus == ProjectHealthStatus.AtRisk
-                    && project.AtRiskNotificationSentAt is null)
-                {
-                    await SendProjectAtRiskNotificationAsync(project, cancellationToken);
-                    project.AtRiskNotificationSentAt = DateTime.UtcNow;
-                }
-                else if (project.HealthStatus != ProjectHealthStatus.AtRisk)
-                {
-                    project.AtRiskNotificationSentAt = null;
-                }
-            }
-            else if (previousHealth == ProjectHealthStatus.AtRisk
-                && project.HealthStatus != ProjectHealthStatus.AtRisk)
-            {
-                project.AtRiskNotificationSentAt = null;
                 hasChanges = true;
             }
         }
+
         if (hasChanges)
         {
             await _projectRepository.SaveChangesAsync(cancellationToken);
@@ -104,33 +88,16 @@ public class PrmSchedulerService : IPrmSchedulerService
         int projectId,
         CancellationToken cancellationToken = default)
     {
-        var config = await _systemConfigRepository.GetSingletonAsync(cancellationToken);
-        var maxWeeklyHours = config?.MaxWeeklyHours ?? SystemDefaults.MaxWeeklyHours;
+        var maxWeeklyHours = await GetMaxWeeklyHoursAsync(cancellationToken);
         var today = DateTime.UtcNow.Date;
         var project = await _projectRepository.GetByIdForHealthSchedulerAsync(projectId, cancellationToken);
         if (project is null)
         {
             return;
         }
-        var previousHealth = project.HealthStatus;
-        if (ApplyProjectHealth(project, today, maxWeeklyHours))
+
+        if (await ApplyHealthChangeAndNotifyAsync(project, today, maxWeeklyHours, cancellationToken))
         {
-            if (project.HealthStatus == ProjectHealthStatus.AtRisk
-                && project.AtRiskNotificationSentAt is null)
-            {
-                await SendProjectAtRiskNotificationAsync(project, cancellationToken);
-                project.AtRiskNotificationSentAt = DateTime.UtcNow;
-            }
-            else if (project.HealthStatus != ProjectHealthStatus.AtRisk)
-            {
-                project.AtRiskNotificationSentAt = null;
-            }
-            await _projectRepository.SaveChangesAsync(cancellationToken);
-        }
-        else if (previousHealth == ProjectHealthStatus.AtRisk
-            && project.HealthStatus != ProjectHealthStatus.AtRisk)
-        {
-            project.AtRiskNotificationSentAt = null;
             await _projectRepository.SaveChangesAsync(cancellationToken);
         }
     }
@@ -151,16 +118,61 @@ public class PrmSchedulerService : IPrmSchedulerService
                 hasChanges = true;
             }
         }
+
         if (hasChanges)
         {
             await _resourceRepository.SaveChangesAsync(cancellationToken);
         }
     }
 
+    private async Task<int> GetMaxWeeklyHoursAsync(CancellationToken cancellationToken)
+    {
+        var config = await _systemConfigRepository.GetSingletonAsync(cancellationToken);
+        return config?.MaxWeeklyHours ?? SystemDefaults.MaxWeeklyHours;
+    }
+
     private async Task<HashSet<int>> GetManagerUserIdSetAsync(CancellationToken cancellationToken)
     {
         var managerUserIds = await _projectRepository.GetManagerUserIdsAsync(cancellationToken);
         return managerUserIds.ToHashSet();
+    }
+
+    private async Task<bool> ApplyHealthChangeAndNotifyAsync(
+        Project project,
+        DateTime today,
+        int maxWeeklyHours,
+        CancellationToken cancellationToken)
+    {
+        var previousHealth = project.HealthStatus;
+        var healthChanged = ApplyProjectHealth(project, today, maxWeeklyHours);
+        if (healthChanged)
+        {
+            await HandleAtRiskNotificationAsync(project, cancellationToken);
+            return true;
+        }
+
+        if (previousHealth == ProjectHealthStatus.AtRisk
+            && project.HealthStatus != ProjectHealthStatus.AtRisk)
+        {
+            project.AtRiskNotificationSentAt = null;
+            return true;
+        }
+
+        return false;
+    }
+
+    private async Task HandleAtRiskNotificationAsync(Project project, CancellationToken cancellationToken)
+    {
+        if (project.HealthStatus == ProjectHealthStatus.AtRisk
+            && project.AtRiskNotificationSentAt is null)
+        {
+            await SendProjectAtRiskNotificationAsync(project, cancellationToken);
+            project.AtRiskNotificationSentAt = DateTime.UtcNow;
+        }
+        else if (project.HealthStatus != ProjectHealthStatus.AtRisk)
+        {
+            project.AtRiskNotificationSentAt = null;
+        }
     }
 
     private static bool ApplyProjectHealth(Project project, DateTime today, int maxWeeklyHours)
@@ -170,6 +182,7 @@ public class PrmSchedulerService : IPrmSchedulerService
         {
             return false;
         }
+
         project.HealthStatus = healthStatus;
         return true;
     }
@@ -185,6 +198,7 @@ public class PrmSchedulerService : IPrmSchedulerService
                 project.Id);
             return;
         }
+
         var summary = BuildAtRiskSummary(project);
         await _emailNotificationService.SendProjectAtRiskAsync(
             project.Manager.Email,
@@ -210,6 +224,7 @@ public class PrmSchedulerService : IPrmSchedulerService
         {
             return $"Project health is AT RISK due to overdue milestone(s): {string.Join(", ", overdueMilestones)}.";
         }
+
         return "Project health is AT RISK. Review milestones, allocations, and recent timesheet submissions.";
     }
 }
